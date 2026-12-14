@@ -95,7 +95,7 @@ button:disabled{opacity:.55;cursor:default}
         <h1>Road to Prime</h1>
         <button class="hi" id="hi" type="button" aria-label="Editar tu perfil">Hola</button>
         <p class="status" id="status">Cargando tu semana…</p>
-        <button class="go" id="goBtn" type="button" disabled>Hacer check-in</button>
+        <button class="go" id="goBtn" type="button" disabled>Subir entrenamiento o comida</button>
       </div>
       <div class="ringbox" aria-label="Progreso de la meta semanal">
         <svg class="road" viewBox="0 0 300 200" preserveAspectRatio="none" aria-hidden="true"><path d="M138 0h24l138 200H0z" fill="#7d0b1d" opacity=".55"/><path d="M148 8h4l5 40h-14zM141 70h18l7 55h-32zM132 150h36l8 50h-52z" fill="#ffc53d" opacity=".7"/></svg><svg class="ring" viewBox="0 0 120 120"><circle class="bg" cx="60" cy="60" r="52"/><circle class="fg" id="ring" cx="60" cy="60" r="52" stroke-dasharray="326.7" stroke-dashoffset="326.7"/></svg>
@@ -275,6 +275,7 @@ main.wrap{padding-top:44px;padding-bottom:80px}
 <section id="muro" role="tabpanel" hidden>
   <div class="sh"><h2>Muro</h2><span class="muted">Cada uno vota la mejor foto de la semana. Se puede cambiar el voto hasta el domingo.</span></div>
   <div class="potw" id="potw"></div>
+  <div class="chips" id="kfilters" style="margin-bottom:10px"></div>
   <div class="chips" id="filters" style="margin-bottom:20px"></div>
   <div class="feed" id="feed"></div>
   <button class="more chip" id="more" type="button" hidden>Ver más</button>
@@ -347,6 +348,11 @@ textarea{min-height:76px;resize:vertical}
 .goals button{padding:0}
 .goals button[aria-pressed=true],.types button[aria-pressed=true]{background:var(--red);color:#fff}
 .types{display:flex;flex-wrap:wrap;gap:6px}
+.kinds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--soft);border-radius:14px;padding:4px;gap:4px}
+.kinds button{background:none;min-height:42px;padding:0 6px}
+.kinds button[aria-pressed=true]{background:var(--red);color:#fff}
+#minRow[hidden]{display:none}
+.tag.comida{background:rgba(20,110,60,.85)}.tag.extra{background:rgba(40,80,170,.85)}
 .addt{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
 #distRow[hidden]{display:none}
 .types button{min-height:40px;border-radius:99px;padding:0 14px}
@@ -371,11 +377,13 @@ textarea{min-height:76px;resize:vertical}
 
 <dialog id="check">
   <form id="checkForm">
-    <h2>Check-in</h2>
-    <div class="pick" id="pick"><span id="pickTxt">Tocá para sacar o elegir la foto del entrenamiento</span><input type="file" id="photo" accept="image/*" aria-label="Foto del entrenamiento"></div>
-    <div class="lb">Actividad<div class="types" id="ctypes" role="group" aria-label="Actividad"></div></div>
+    <h2>Subir</h2>
+    <div class="kinds" id="ckind" role="group" aria-label="Qué subís"><button type="button" data-kind="entreno">Entreno</button><button type="button" data-kind="comida">Comida</button><button type="button" data-kind="extra">Extra</button></div>
+    <p class="muted" id="kindNote" style="margin:0"></p>
+    <div class="pick" id="pick"><span id="pickTxt">Tocá para sacar o elegir la foto</span><input type="file" id="photo" accept="image/*" aria-label="Foto"></div>
+    <div class="lb"><span id="typeLbl">Actividad</span><div class="types" id="ctypes" role="group" aria-label="Tipo"></div></div>
     <div class="two">
-      <label>Duración (min)<input id="cMin" type="number" inputmode="numeric" min="5" max="600" step="5" value="60"></label>
+      <label id="minRow">Duración (min)<input id="cMin" type="number" inputmode="numeric" min="5" max="600" step="5" value="60"></label>
       <label>Cuándo<select id="cDate"></select></label>
     </div>
     <label id="distRow" hidden>Distancia (km)<input id="cKm" type="number" inputmode="decimal" min="0" max="500" step="0.1" placeholder="Ej: 8.5"></label>
@@ -401,6 +409,10 @@ const monday=d=>add(d,-((d.getDay()+6)%7));
 const DAYS=['L','M','M','J','V','S','D'];
 const CATALOG=['Gimnasio','Running','Ciclismo','Natación','Caminata','Fútbol','Pádel','Tenis','Básquet','Rugby','Hockey','Crossfit','Funcional','Boxeo','Yoga','Pilates','Movilidad','Escalada'];
 const DIST=['Running','Ciclismo','Natación','Caminata'];
+const MEALS=['Desayuno','Almuerzo','Merienda','Cena','Snack','Pre-entreno','Post-entreno','Gustito'];
+const EXTRAS=['Estiramiento','Movilidad','Caminata','Pasos','Sauna','Hielo','Kine','Descanso activo','Otro'];
+const KLABEL={entreno:'Entrenamiento',comida:'Comida',extra:'Extra'};
+const kindOf=c=>c.kind==='comida'||c.kind==='extra'?c.kind:'entreno';
 const clean=t=>String(t||'').replace(/\s+/g,' ').trim().slice(0,20);
 const myTypes=id=>{const t=members[id]&&Array.isArray(members[id].types)?members[id].types.map(clean).filter(Boolean):[];return t.length?t.slice(0,12):['Gimnasio']};
 const COLORS=['#d01f3a','#e2722b','#2a7de1','#7a3fd1','#0f9d8a','#c2337a','#5b6b7d','#b8860b'];
@@ -415,14 +427,14 @@ const isEmoji=t=>/\p{Extended_Pictographic}/u.test(t);
 const firstG=t=>{try{return [...new Intl.Segmenter('es',{granularity:'grapheme'}).segment(t.trim())][0]?.segment||''}catch(e){return [...t.trim()][0]||''}};
 const FLAME='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-5 3-6 0 2 1 3 2 3 0-4-1-6 1-9z" fill="currentColor"/></svg>';
 
-let sb=null,me=null,isAdmin=false,members={},checks={},kudos={},reacts={},openPick='',aliento={},votes={},avFile=null,avRemove=false,subs={},shown=24,goal=3,ctype='',pickTypes=[],file=null,busy=false,raf=0,sortBy='week',filter='all',tab='grupo';
+let ckind='entreno',kfilter='all',sb=null,me=null,isAdmin=false,members={},checks={},kudos={},reacts={},openPick='',aliento={},votes={},avFile=null,avRemove=false,subs={},shown=24,goal=3,ctype='',pickTypes=[],file=null,busy=false,raf=0,sortBy='week',filter='all',tab='grupo';
 
 const hue=id=>{let h=0;for(const c of String(id))h=(h*31+c.charCodeAt(0))>>>0;return COLORS[h%COLORS.length]};
 const av=(id,name)=>{const p=safeUrl(members[id]&&members[id].photo);return p?'<span class="av"><img alt="" src="'+esc(p)+'"></span>':'<span class="av" style="background:'+hue(id)+'">'+esc((name||'?').trim().charAt(0).toUpperCase()||'?')+'</span>'};
 
 function stats(id){
   const m=members[id]||{};const g=Math.min(7,Math.max(1,Math.round(+m.goal)||3));
-  const list=Object.values(checks[id]||{});const S=new Set(list.map(c=>c.date));const today=new Date();
+  const every=Object.values(checks[id]||{});const list=every.filter(c=>kindOf(c)==='entreno');const meals=every.filter(c=>kindOf(c)==='comida').length,extras=every.filter(c=>kindOf(c)==='extra').length;const S=new Set(list.map(c=>c.date));const today=new Date();
   const byDay={};list.forEach(c=>{if(!byDay[c.date]||(+c.ts||0)>(+byDay[c.date].ts||0))byDay[c.date]=c});
   let d=today;if(!S.has(key(d)))d=add(d,-1);let day=0;while(S.has(key(d))){day++;d=add(d,-1)}
   let bestDay=0;S.forEach(s=>{if(S.has(key(add(parse(s),-1))))return;let n=0,x=parse(s);while(S.has(key(x))){n++;x=add(x,1)}bestDay=Math.max(bestDay,n)});
@@ -432,7 +444,7 @@ function stats(id){
   let bestWeek=0;met.forEach(s=>{if(met.has(key(add(parse(s),-7))))return;let n=0,x=parse(s);while(met.has(key(x))){n++;x=add(x,7)}bestWeek=Math.max(bestWeek,n)});
   const mon=key(monday(today));let minWeek=0,minAll=0,km=0,kmWeek=0;const types={};
   list.forEach(c=>{const mn=Math.max(0,Math.min(600,+c.min||0));minAll+=mn;if(key(monday(parse(c.date)))===mon)minWeek+=mn;const t=clean(c.type);if(t)types[t]=(types[t]||0)+1;const k=Math.max(0,Math.min(500,+c.km||0));km+=k;if(key(monday(parse(c.date)))===mon)kmWeek+=k});
-  return {g,day,week,now,bestDay,bestWeek,days:S.size,S,byDay,met,wk,minWeek,minAll,km:Math.round(km*10)/10,kmWeek:Math.round(kmWeek*10)/10,types,perfect:Object.values(wk).some(n=>n>=7),name:String(m.name||'Sin nombre').slice(0,24)};
+  return {g,day,week,now,bestDay,bestWeek,days:S.size,S,byDay,met,wk,minWeek,minAll,meals,extras,km:Math.round(km*10)/10,kmWeek:Math.round(kmWeek*10)/10,types,perfect:Object.values(wk).some(n=>n>=7),name:String(m.name||'Sin nombre').slice(0,24)};
 }
 
 const BADGES=[
@@ -509,6 +521,7 @@ function draw(){
       '<div class="cheer"><small>'+(ch.length?ch.length+(ch.length===1?' aliento':' alientos')+' esta semana':'Sin alientos todavía')+'</small>'+
       (id===me||!me?'':'<button class="cb" type="button" data-cheer="'+esc(id)+'" aria-pressed="'+!!mine+'">'+FLAME+(mine?'Alentado':'Dar aliento')+'</button>')+'</div></article>'}).join(''):'<p class="empty">Cuando se sume gente, acá aparece cada uno con su meta.</p>';
 
+  $('#kfilters').innerHTML=[['all','Todo'],['entreno','Entrenamientos'],['comida','Comidas'],['extra','Extras']].map(([k,l])=>'<button class="chip" type="button" data-kf="'+k+'" aria-pressed="'+(kfilter===k)+'">'+l+'</button>').join('');
   $('#filters').innerHTML='<button class="chip" type="button" data-f="all" aria-pressed="'+(filter==='all')+'">Todos</button>'+order.map(id=>'<button class="chip" type="button" data-f="'+esc(id)+'" aria-pressed="'+(filter===id)+'">'+esc(st[id].name)+'</button>').join('');
   const tally=w=>{const t={};Object.entries(votes[w]||{}).forEach(([v,kk])=>{if(members[v])t[kk]=(t[kk]||0)+1});return t};
   const findC=kk=>{const [u,c]=kk.split('~');const ch=(checks[u]||{})[c];return ch?{...ch,uid:u}:null};
@@ -516,12 +529,12 @@ function draw(){
   const lastW=key(add(mon,-7)),tNow=tally(mk),myVote=me&&votes[mk]?votes[mk][me]:null,lead=leader(mk),prevWin=leader(lastW);
   const pwCard=(b,label,cls)=>{const n=st[b.c.uid]?st[b.c.uid].name:'Alguien';return '<div class="pw '+cls+'"><button class="ph" type="button" data-lb="'+esc(b.kk)+'" aria-label="Ver foto"><img alt="Foto de '+esc(n)+'" src="'+esc(safeUrl(b.c.img))+'"></button><div><small>'+label+'</small><b>'+esc(n)+'</b><span>'+b.n+(b.n===1?' voto':' votos')+(b.c.type?' · '+esc(b.c.type):'')+'</span></div></div>'};
   $('#potw').innerHTML=(lead?pwCard(lead,'Va ganando la foto de la semana',''):'<div class="pw none"><div><small>Foto de la semana</small><b>Todavía nadie votó</b><span>Tocá "Votar" en la foto que más te guste de esta semana.</span></div></div>')+(prevWin?pwCard(prevWin,'Ganó la semana pasada','last'):'');
-  const all=[];ids.forEach(id=>{if(filter!=='all'&&filter!==id)return;Object.values(checks[id]||{}).forEach(c=>all.push({...c,uid:id}))});
+  const all=[];ids.forEach(id=>{if(filter!=='all'&&filter!==id)return;Object.values(checks[id]||{}).forEach(c=>{if(kfilter==='all'||kindOf(c)===kfilter)all.push({...c,uid:id})})});
   all.sort((a,b)=>(+b.ts||0)-(+a.ts||0));
   $('#feed').innerHTML=all.length?all.slice(0,shown).map(c=>{const u=safeUrl(c.img);const n=st[c.uid]?st[c.uid].name:'Alguien';const kk=c.uid+'~'+c.id;const rs=reacts[kk]||{};const mineE=me?rs[me]:null;const groups={};Object.entries(rs).forEach(([uid,em])=>{if(members[uid])(groups[em]||(groups[em]=[])).push(uid)});
     const names=Object.keys(rs).filter(i=>members[i]&&i!==me).map(i=>st[i].name);
     const thisW=key(monday(parse(c.date)))===mk,vn=tNow[kk]||0,isWin=(lead&&lead.kk===kk)||(prevWin&&prevWin.kk===kk);
-    return '<article class="post'+(isWin?' win':'')+'">'+(u?'<button class="ph" type="button" data-lb="'+esc(kk)+'" aria-label="Ver foto completa"><img loading="lazy" alt="Entrenamiento de '+esc(n)+'" src="'+esc(u)+'">'+(c.type?'<span class="tag">'+esc(clean(c.type))+(+c.min?' · '+Math.round(+c.min)+' min':'')+(+c.km?' · '+(Math.round(+c.km*10)/10)+' km':'')+'</span>':'')+(prevWin&&prevWin.kk===kk?'<span class="crown">Foto de la semana</span>':lead&&lead.kk===kk?'<span class="crown">Va ganando</span>':'')+'</button>':'')+
+    return '<article class="post'+(isWin?' win':'')+'">'+(u?'<button class="ph" type="button" data-lb="'+esc(kk)+'" aria-label="Ver foto completa"><img loading="lazy" alt="'+KLABEL[kindOf(c)]+' de '+esc(n)+'" src="'+esc(u)+'">'+(c.type||kindOf(c)!=='entreno'?'<span class="tag '+kindOf(c)+'">'+(kindOf(c)!=='entreno'?KLABEL[kindOf(c)]+(c.type?' · ':''):'')+esc(clean(c.type))+(+c.min?' · '+Math.round(+c.min)+' min':'')+(+c.km?' · '+(Math.round(+c.km*10)/10)+' km':'')+'</span>':'')+(prevWin&&prevWin.kk===kk?'<span class="crown">Foto de la semana</span>':lead&&lead.kk===kk?'<span class="crown">Va ganando</span>':'')+'</button>':'')+
     '<div class="meta"><div class="ph2">'+av(c.uid,n)+'<div><b>'+esc(n)+'</b><small>'+esc(fDay.format(parse(c.date)))+'</small></div></div>'+(c.text?'<p>'+esc(c.text)+'</p>':'')+
     '<div class="rx">'+Object.entries(groups).sort((a,b)=>b[1].length-a[1].length).map(([em,us])=>'<button class="rc" type="button" data-rx="'+esc(kk)+'" data-em="'+esc(em)+'" aria-pressed="'+(mineE===em)+'" title="'+esc(us.map(i=>st[i].name).join(', '))+'">'+esc(em)+'<b>'+us.length+'</b></button>').join('')+
     (me?'<button class="radd" type="button" data-rpick="'+esc(kk)+'" aria-expanded="'+(openPick===kk)+'">'+(mineE?'Cambiar':'Reaccionar')+'</button>':'')+'</div>'+
@@ -537,7 +550,7 @@ function draw(){
   for(let i=0;i<112;i++){const d=add(start,i),k=key(d);h+='<i class="'+(ms.S.has(k)?'on ':'')+(ms.met.has(key(monday(d)))?'met ':'')+(k===tk?'today ':'')+(d>today?'fut':'')+'" title="'+esc(fShort.format(d))+'"></i>'}
   $('#heat').innerHTML=h;
   document.querySelector('.hl').innerHTML=DAYS.map((d,i)=>'<span>'+(i%2===0?d:'')+'</span>').join('');
-  $('#recs').innerHTML=[[ms.bestDay,'mejor racha de días'],[ms.bestWeek,'mejor racha de semanas'],[ms.days,'días entrenados'],[ms.minAll,'minutos en total']].concat(ms.km?[[ms.km,'km recorridos'],[ms.kmWeek,'km esta semana']]:[]).map(([v,l])=>'<div><div class="num">'+v+'</div><span>'+l+'</span></div>').join('');
+  $('#recs').innerHTML=[[ms.bestDay,'mejor racha de días'],[ms.bestWeek,'mejor racha de semanas'],[ms.days,'días entrenados'],[ms.minAll,'minutos en total']].concat(ms.meals?[[ms.meals,'comidas subidas']]:[]).concat(ms.extras?[[ms.extras,'extras subidos']]:[]).concat(ms.km?[[ms.km,'km recorridos'],[ms.kmWeek,'km esta semana']]:[]).map(([v,l])=>'<div><div class="num">'+v+'</div><span>'+l+'</span></div>').join('');
   const tmax=Math.max(1,...Object.values(ms.types));
   $('#types').innerHTML=Object.keys(ms.types).length?Object.keys(ms.types).sort((a,b)=>ms.types[b]-ms.types[a]).map(t=>'<div class="tb"><span>'+esc(t)+'</span><div><i style="width:'+(ms.types[t]/tmax*100)+'%"></i></div><span>'+ms.types[t]+'</span></div>').join(''):'<p class="empty">Cuando cargues tus entrenamientos, acá ves cómo se reparten entre tus actividades.</p>';
   $('#badges').innerHTML=BADGES.map(([t,d,f],i)=>{const on=f(ms);return '<div class="bd'+(on?'':' off')+'">'+medal(on,i)+'<div><b>'+t+'</b><small>'+d+'</small></div></div>'}).join('');
@@ -561,7 +574,7 @@ async function loadAll(){
     const err=[p,c,k,a,v].find(r=>r.error);if(err)throw err.error;
     const own={};c.data.forEach(r=>{own[r.id]=r.user_id});
     members={};p.data.forEach(r=>{members[r.id]={name:r.name,goal:r.goal,types:r.types,photo:r.photo,photoPath:r.photo_path,since:r.since,admin:r.is_admin}});
-    checks={};c.data.forEach(r=>{(checks[r.user_id]||(checks[r.user_id]={}))[r.id]={id:r.id,date:r.date,ts:Date.parse(r.ts),type:r.type,min:r.min,km:+r.km||0,text:r.text,img:r.img,imgPath:r.img_path}});
+    checks={};c.data.forEach(r=>{(checks[r.user_id]||(checks[r.user_id]={}))[r.id]={id:r.id,kind:r.kind||'entreno',date:r.date,ts:Date.parse(r.ts),type:r.type,min:r.min,km:+r.km||0,text:r.text,img:r.img,imgPath:r.img_path}});
     reacts={};k.data.forEach(r=>{if(!own[r.checkin_id])return;const kk=own[r.checkin_id]+'~'+r.checkin_id;(reacts[kk]||(reacts[kk]={}))[r.user_id]=r.emoji});
     aliento={};a.data.forEach(r=>{const kk=r.target+'~'+r.week;(aliento[kk]||(aliento[kk]=new Set())).add(r.user_id)});
     votes={};v.data.forEach(r=>{if(!own[r.checkin_id])return;(votes[r.week]||(votes[r.week]={}))[r.user_id]=own[r.checkin_id]+'~'+r.checkin_id});
@@ -590,6 +603,7 @@ $('#mates').addEventListener('click',async e=>{const b=e.target.closest('[data-c
   const t=b.dataset.cheer,w=key(monday(new Date()));
   try{const r=b.getAttribute('aria-pressed')==='true'?await sb.from('cheers').delete().match({user_id:me,target:t,week:w}):await sb.from('cheers').insert({target:t,week:w});if(r.error)throw r.error;await loadAll()}catch(x){fail(x,'No se pudo mandar el aliento.')}
   b.dataset.busy=''});
+$('#kfilters').addEventListener('click',e=>{const b=e.target.closest('[data-kf]');if(b){kfilter=b.dataset.kf;shown=24;render()}});
 $('#filters').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(b){filter=b.dataset.f;shown=24;render()}});
 
 /* Perfil */
@@ -638,12 +652,15 @@ async function square(f){
 }
 
 /* Check-in */
-function typesUI(){const opts=myTypes(me);$('#ctypes').innerHTML=opts.map(t=>'<button type="button" data-t="'+esc(t)+'" aria-pressed="'+(t===ctype)+'">'+esc(t)+'</button>').join('')+'<button type="button" data-t="__edit">+ Editar</button>';$('#distRow').hidden=!DIST.includes(ctype)}
+function kOpts(){return ckind==='comida'?MEALS:ckind==='extra'?EXTRAS:myTypes(me)}
+function typesUI(){const opts=kOpts();document.querySelectorAll('#ckind [data-kind]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.kind===ckind));$('#typeLbl').textContent=ckind==='comida'?'¿Qué comida?':ckind==='extra'?'¿Qué extra?':'Actividad';$('#minRow').hidden=ckind==='comida';$('#kindNote').textContent=ckind==='entreno'?'':'Las comidas y los extras aparecen en el muro pero no suman a la racha ni a la meta.';$('#cText').placeholder=ckind==='comida'?'Qué comiste…':ckind==='extra'?'Qué hiciste…':'Qué hiciste, cómo te sentiste…';$('#ctypes').innerHTML=opts.map(t=>'<button type="button" data-t="'+esc(t)+'" aria-pressed="'+(t===ctype)+'">'+esc(t)+'</button>').join('')+(ckind==='entreno'?'<button type="button" data-t="__edit">+ Editar</button>':'');$('#distRow').hidden=!(ckind!=='comida'&&DIST.includes(ctype))}
+$('#ckind').addEventListener('click',e=>{const b=e.target.closest('[data-kind]');if(!b)return;ckind=b.dataset.kind;const opts=kOpts();const last=Object.values(checks[me]||{}).filter(c=>kindOf(c)===ckind).sort((a,b)=>(+b.ts||0)-(+a.ts||0))[0];ctype=last&&opts.includes(clean(last.type))?clean(last.type):opts[0];if(ckind==='extra')$('#cMin').value=20;typesUI()});
 $('#ctypes').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;if(b.dataset.t==='__edit'){$('#check').close();openJoin(true);return}ctype=b.dataset.t;typesUI()});
 function openCheck(){
   if(!members[me]){openJoin();return}
   file=null;$('#photo').value='';$('#pick').querySelector('img')?.remove();$('#pickTxt').hidden=false;
-  const last=Object.values(checks[me]||{}).sort((a,b)=>(+b.ts||0)-(+a.ts||0))[0];
+  ckind='entreno';$('#cMin').value=60;
+  const last=Object.values(checks[me]||{}).filter(c=>kindOf(c)==='entreno').sort((a,b)=>(+b.ts||0)-(+a.ts||0))[0];
   const opts=myTypes(me);ctype=last&&opts.includes(clean(last.type))?clean(last.type):opts[0];$('#cKm').value='';typesUI();const same=Object.values(checks[me]||{}).filter(c=>clean(c.type)===ctype).sort((a,b)=>(+b.ts||0)-(+a.ts||0))[0];if(same&&+same.min)$('#cMin').value=Math.round(+same.min);
   $('#cText').value='';$('#cErr').textContent='';
   const t=new Date();$('#cDate').innerHTML=[0,1,2].map(i=>{const d=add(t,-i);return '<option value="'+key(d)+'">'+(i===0?'Hoy':i===1?'Ayer':esc(fDay.format(d)))+'</option>'}).join('');
@@ -665,12 +682,12 @@ async function shrink(f){
 }
 $('#checkForm').addEventListener('submit',async e=>{
   e.preventDefault();if(busy)return;
-  if(!file){$('#cErr').textContent='Sumá una foto del entrenamiento.';return}
+  if(!file){$('#cErr').textContent='Sumá una foto.';return}
   busy=true;const btn=$('#cSend');btn.disabled=true;btn.textContent='Subiendo foto…';$('#cErr').textContent='';
   try{
     const blob=await shrink(file);const a=await upload(blob,'check');
     btn.textContent='Publicando…';
-    const {error}=await sb.from('checkins').insert({date:$('#cDate').value,type:ctype,min:Math.max(0,Math.min(600,Math.round(+$('#cMin').value||0))),km:DIST.includes(ctype)?Math.max(0,Math.min(500,Math.round((+$('#cKm').value||0)*10)/10)):0,text:$('#cText').value.trim().slice(0,280),img:a.url,img_path:a.path});
+    const {error}=await sb.from('checkins').insert({kind:ckind,date:$('#cDate').value,type:ctype,min:ckind==='comida'?0:Math.max(0,Math.min(600,Math.round(+$('#cMin').value||0))),km:ckind!=='comida'&&DIST.includes(ctype)?Math.max(0,Math.min(500,Math.round((+$('#cKm').value||0)*10)/10)):0,text:$('#cText').value.trim().slice(0,280),img:a.url,img_path:a.path});
     if(error){rmFile(a.path);throw error}
     $('#check').close();show('muro');await loadAll();
   }catch(err){$('#cErr').textContent=(err&&err.message)?'No se pudo publicar: '+err.message:'No se pudo publicar. Probá de nuevo.'}
