@@ -264,9 +264,12 @@ main.wrap{padding-top:44px;padding-bottom:80px}
 .rc[aria-pressed=true]{border-color:var(--hot);background:light-dark(#fde3e7,#3a1820)}
 .rc b{font-size:13px}
 .radd{min-height:36px;border-radius:99px;padding:0 12px;font-size:14px;color:var(--mute);background:none;border:1px dashed var(--line)}
-.pick2{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;padding:6px;border-radius:16px;background:var(--card);border:1px solid var(--line);box-shadow:0 8px 24px rgba(0,0,0,.16)}
+.pick2{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;padding:6px;max-height:300px;overflow-y:auto;border-radius:16px;background:var(--card);border:1px solid var(--line);box-shadow:0 8px 24px rgba(0,0,0,.16)}
 .pick2 button{min-height:44px;padding:0;font-size:24px;background:none;border-radius:12px}
 .pick2 button[aria-pressed=true]{background:var(--soft)}
+.pick2 form{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;position:sticky;top:-6px;background:var(--card);padding:2px 0 6px}
+.pick2 input{border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:8px 10px;font-size:16px;width:100%}
+.pick2 form button{font-size:15px;padding:0 12px;background:var(--soft)}
 .more{display:block;margin:20px auto 0}
 </style>
 <section id="muro" role="tabpanel" hidden>
@@ -405,7 +408,11 @@ const fDay=new Intl.DateTimeFormat('es-AR',{weekday:'long',day:'numeric',month:'
 const fShort=new Intl.DateTimeFormat('es-AR',{day:'numeric',month:'short'});
 const safeUrl=u=>typeof u==='string'&&u.startsWith(SB_URL+'/storage/')?u:'';
 const STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.9 6.6 7.1.7-5.4 4.7 1.6 7L12 17.3 5.8 21l1.6-7L2 9.3l7.1-.7z" fill="currentColor"/></svg>';
-const EMOJIS=['🔥','💪','👏','😂','😮','❤️','🏆','💯','🙌','😤','🦍','👀'];
+const EMOJIS=['🔥','💪','👏','😂','🤣','😮','😍','❤️','🏆','💯','🙌','😤','🦍','👀','🐐','👑','🚀','⚡','💥','🫡',
+'🥵','🥶','😅','😎','🤩','🥳','😱','🤯','😈','🙏','👍','👊','🤝','✌️','🫶','💀','🤡','😭','🥲','🤔',
+'🏋️','🏃','🚴','🏊','⚽','🏉','🏀','🎾','🥊','🧘','🦵','🫀','🥇','🎯','🍗','🥩','🍌','💧','😴','🎉'];
+const isEmoji=t=>/\p{Extended_Pictographic}/u.test(t);
+const firstG=t=>{try{return [...new Intl.Segmenter('es',{granularity:'grapheme'}).segment(t.trim())][0]?.segment||''}catch(e){return [...t.trim()][0]||''}};
 const FLAME='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-5 3-6 0 2 1 3 2 3 0-4-1-6 1-9z" fill="currentColor"/></svg>';
 
 let sb=null,me=null,isAdmin=false,members={},checks={},kudos={},reacts={},openPick='',aliento={},votes={},avFile=null,avRemove=false,subs={},shown=24,goal=3,ctype='',pickTypes=[],file=null,busy=false,raf=0,sortBy='week',filter='all',tab='grupo';
@@ -518,7 +525,7 @@ function draw(){
     '<div class="meta"><div class="ph2">'+av(c.uid,n)+'<div><b>'+esc(n)+'</b><small>'+esc(fDay.format(parse(c.date)))+'</small></div></div>'+(c.text?'<p>'+esc(c.text)+'</p>':'')+
     '<div class="rx">'+Object.entries(groups).sort((a,b)=>b[1].length-a[1].length).map(([em,us])=>'<button class="rc" type="button" data-rx="'+esc(kk)+'" data-em="'+esc(em)+'" aria-pressed="'+(mineE===em)+'" title="'+esc(us.map(i=>st[i].name).join(', '))+'">'+esc(em)+'<b>'+us.length+'</b></button>').join('')+
     (me?'<button class="radd" type="button" data-rpick="'+esc(kk)+'" aria-expanded="'+(openPick===kk)+'">'+(mineE?'Cambiar':'Reaccionar')+'</button>':'')+'</div>'+
-    (openPick===kk?'<div class="pick2" role="group" aria-label="Elegí una reacción">'+EMOJIS.map(em=>'<button type="button" data-rx="'+esc(kk)+'" data-em="'+em+'" aria-pressed="'+(mineE===em)+'" aria-label="Reaccionar con '+em+'">'+em+'</button>').join('')+'</div>':'')+
+    (openPick===kk?'<div class="pick2" role="group" aria-label="Elegí una reacción"><form data-rxform="'+esc(kk)+'"><input maxlength="16" placeholder="O escribí cualquier emoji" aria-label="Cualquier emoji"><button type="submit">Usar</button></form>'+EMOJIS.map(em=>'<button type="button" data-rx="'+esc(kk)+'" data-em="'+em+'" aria-pressed="'+(mineE===em)+'" aria-label="Reaccionar con '+em+'">'+em+'</button>').join('')+'</div>':'')+
     (names.length?'<span class="who2">'+esc(names.slice(0,3).join(', ')+(names.length>3?' y '+(names.length-3)+' más':''))+(names.length===1?' reaccionó':' reaccionaron')+'</span>':'')+
     '<div class="pa"><div class="btns">'+
     (thisW&&u?(c.uid===me||!me?(vn?'<span class="vt">'+STAR+vn+(vn===1?' voto':' votos')+'</span>':''):'<button class="vt" type="button" data-vote="'+esc(kk)+'" aria-pressed="'+(myVote===kk)+'">'+STAR+(myVote===kk?'Tu voto':'Votar')+(vn?' · '+vn:'')+'</button>'):'')+'</div>'+
@@ -691,6 +698,9 @@ $('#feed').addEventListener('click',async e=>{
   const [u,id]=b.dataset.del.split('~');const c=(checks[u]||{})[id];b.disabled=true;
   try{const {error}=await sb.from('checkins').delete().eq('id',id);if(error)throw error;if(c)rmFile(c.imgPath);await loadAll()}catch(x){b.disabled=false;b.textContent='No se pudo borrar'}
 });
+$('#feed').addEventListener('submit',async e=>{const f=e.target.closest('[data-rxform]');if(!f)return;e.preventDefault();const em=firstG(f.querySelector('input').value);
+  if(!em||!isEmoji(em)){f.querySelector('input').value='';f.querySelector('input').placeholder='Eso no es un emoji';return}
+  const b=document.createElement('button');b.dataset.rx=f.dataset.rxform;b.dataset.em=em;f.after(b);b.click();b.remove()});
 $('#potw').addEventListener('click',e=>{const b=e.target.closest('[data-lb]');if(!b)return;const [u,c]=b.dataset.lb.split('~');const ch=(checks[u]||{})[c];if(!ch)return;$('#lbImg').src=safeUrl(ch.img);$('#lbImg').alt='Foto de '+(members[u]&&members[u].name||'');$('#lbTxt').textContent=[members[u]&&members[u].name,ch.type,ch.text].filter(Boolean).join(' · ');$('#lightbox').showModal()});
 $('#lbClose').addEventListener('click',()=>$('#lightbox').close());
 $('#lightbox').addEventListener('click',e=>{if(e.target.id==='lightbox')$('#lightbox').close()});
