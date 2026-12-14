@@ -95,7 +95,7 @@ button:disabled{opacity:.55;cursor:default}
         <h1>Road to Prime</h1>
         <button class="hi" id="hi" type="button" aria-label="Editar tu perfil">Hola</button>
         <p class="status" id="status">Cargando tu semana…</p>
-        <button class="go" id="goBtn" type="button" disabled>Subir entrenamiento o comida</button>
+        <button class="go" id="goBtn" type="button" disabled>Hacer check-in</button>
       </div>
       <div class="ringbox" aria-label="Progreso de la meta semanal">
         <svg class="road" viewBox="0 0 300 200" preserveAspectRatio="none" aria-hidden="true"><path d="M138 0h24l138 200H0z" fill="#7d0b1d" opacity=".55"/><path d="M148 8h4l5 40h-14zM141 70h18l7 55h-32zM132 150h36l8 50h-52z" fill="#ffc53d" opacity=".7"/></svg><svg class="ring" viewBox="0 0 120 120"><circle class="bg" cx="60" cy="60" r="52"/><circle class="fg" id="ring" cx="60" cy="60" r="52" stroke-dasharray="326.7" stroke-dashoffset="326.7"/></svg>
@@ -258,9 +258,18 @@ main.wrap{padding-top:44px;padding-bottom:80px}
 .pw.none{grid-template-columns:minmax(0,1fr);padding:20px}
 .kd:disabled{opacity:1}
 .del{background:none;color:var(--mute);min-height:38px;padding:0 6px;font-weight:600;font-size:14px}
-.fbar{display:flex;gap:8px;align-items:center;margin:0 -22px 20px;padding:2px 22px;overflow-x:auto;scrollbar-width:none}.fbar::-webkit-scrollbar{display:none}.fbar>*{flex:none}.fbar .chips{flex-wrap:nowrap}.fbar .chip{flex:none}
-#filters{min-height:38px;border-radius:99px;padding:0 34px 0 14px;font-weight:600;font-size:15px;background:var(--card);border:1px solid var(--line);color:var(--ink);appearance:none;-webkit-appearance:none;background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);background-position:calc(100% - 18px) 16px,calc(100% - 13px) 16px;background-size:5px 5px;background-repeat:no-repeat;max-width:42vw;field-sizing:content}
-#filters.on{background-color:var(--ink);color:var(--bg);border-color:var(--ink)}
+.people{display:flex;gap:14px;overflow-x:auto;margin:0 -22px 16px;padding:4px 22px;scrollbar-width:none}
+.people::-webkit-scrollbar{display:none}
+.people button{flex:none;display:grid;justify-items:center;gap:6px;background:none;padding:0;min-height:0;width:64px;font-size:13px;font-weight:600;color:var(--mute)}
+.people .av{width:58px;height:58px;font-size:22px;box-shadow:0 0 0 3px var(--bg),0 0 0 5px transparent}
+.people button[aria-pressed=true]{color:var(--ink)}
+.people button[aria-pressed=true] .av{box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--hot)}
+.people span.n{max-width:64px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.people .all{background:var(--ink);color:var(--bg)}
+.people .all svg{width:28px;height:28px}
+.seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--soft);border-radius:14px;padding:4px;gap:4px;margin-bottom:22px}
+.seg button{background:none;min-height:40px;padding:0 4px;font-size:15px;color:var(--mute)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .who2{font-size:13px;color:var(--mute)}
 .rx{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .rc{min-height:36px;border-radius:99px;padding:0 10px;display:inline-flex;align-items:center;gap:5px;font-size:15px;background:var(--soft);border:1px solid transparent}
@@ -278,7 +287,8 @@ main.wrap{padding-top:44px;padding-bottom:80px}
 <section id="muro" role="tabpanel" hidden>
   <div class="sh"><h2>Muro</h2><span class="muted">Cada uno vota la mejor foto de la semana. Se puede cambiar el voto hasta el domingo.</span></div>
   <div class="potw" id="potw"></div>
-  <div class="fbar"><select id="filters" aria-label="Filtrar por persona"></select><div class="chips" id="kfilters"></div></div>
+  <div class="people" id="filters" role="group" aria-label="Filtrar por persona"></div>
+  <div class="seg" id="kfilters" role="group" aria-label="Filtrar por tipo"></div>
   <div class="feed" id="feed"></div>
   <button class="more chip" id="more" type="button" hidden>Ver más</button>
 </section>
@@ -523,8 +533,11 @@ function draw(){
       '<div class="cheer"><small>'+(ch.length?ch.length+(ch.length===1?' aliento':' alientos')+' esta semana':'Sin alientos todavía')+'</small>'+
       (id===me||!me?'':'<button class="cb" type="button" data-cheer="'+esc(id)+'" aria-pressed="'+!!mine+'">'+FLAME+(mine?'Alentado':'Dar aliento')+'</button>')+'</div></article>'}).join(''):'<p class="empty">Cuando se sume gente, acá aparece cada uno con su meta.</p>';
 
-  $('#kfilters').innerHTML=[['all','Todo'],['entreno','Entrenos'],['comida','Comidas'],['extra','Extras']].map(([k,l])=>'<button class="chip" type="button" data-kf="'+k+'" aria-pressed="'+(kfilter===k)+'">'+l+'</button>').join('');
-  if(document.activeElement!==$('#filters')){$('#filters').innerHTML='<option value="all">Todos</option>'+order.map(id=>'<option value="'+esc(id)+'">'+esc(st[id].name)+(id===me?' (vos)':'')+'</option>').join('');if(filter!=='all'&&!members[filter])filter='all';$('#filters').value=filter;$('#filters').classList.toggle('on',filter!=='all')}
+  $('#kfilters').innerHTML=[['all','Todo'],['entreno','Entrenos'],['comida','Comidas'],['extra','Extras']].map(([k,l])=>'<button type="button" data-kf="'+k+'" aria-pressed="'+(kfilter===k)+'">'+l+'</button>').join('');
+  if(filter!=='all'&&!members[filter])filter='all';
+  const pp=[...(members[me]?[me]:[]),...order.filter(i=>i!==me)];
+  $('#filters').innerHTML='<button type="button" data-f="all" aria-pressed="'+(filter==='all')+'"><span class="av all"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2" fill="currentColor"/><circle cx="16.5" cy="9" r="2.6" fill="currentColor" opacity=".7"/><path d="M3 19c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5z" fill="currentColor"/><path d="M14.5 14.2c3.2-.6 6.5 1.2 6.5 4.8h-4.6" fill="currentColor" opacity=".7"/></svg></span><span class="n">Todos</span></button>'+
+    pp.map(id=>'<button type="button" data-f="'+esc(id)+'" aria-pressed="'+(filter===id)+'">'+av(id,st[id].name)+'<span class="n">'+(id===me?'Vos':esc(st[id].name))+'</span></button>').join('');
   const tally=w=>{const t={};Object.entries(votes[w]||{}).forEach(([v,kk])=>{if(members[v])t[kk]=(t[kk]||0)+1});return t};
   const findC=kk=>{const [u,c]=kk.split('~');const ch=(checks[u]||{})[c];return ch?{...ch,uid:u}:null};
   const leader=w=>{const t=tally(w);let best=null;Object.entries(t).forEach(([kk,n])=>{const c=findC(kk);if(!c||key(monday(parse(c.date)))!==w)return;if(!best||n>best.n||(n===best.n&&(+c.ts||0)<(+best.c.ts||0)))best={kk,n,c}});return best};
@@ -606,7 +619,7 @@ $('#mates').addEventListener('click',async e=>{const b=e.target.closest('[data-c
   try{const r=b.getAttribute('aria-pressed')==='true'?await sb.from('cheers').delete().match({user_id:me,target:t,week:w}):await sb.from('cheers').insert({target:t,week:w});if(r.error)throw r.error;await loadAll()}catch(x){fail(x,'No se pudo mandar el aliento.')}
   b.dataset.busy=''});
 $('#kfilters').addEventListener('click',e=>{const b=e.target.closest('[data-kf]');if(b){kfilter=b.dataset.kf;shown=24;render()}});
-$('#filters').addEventListener('change',e=>{filter=e.target.value;shown=24;$('#filters').blur();render()});
+$('#filters').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(b){filter=filter===b.dataset.f?'all':b.dataset.f;shown=24;render()}});
 
 /* Perfil */
 function goalsUI(){$('#goals').innerHTML=[1,2,3,4,5,6,7].map(n=>'<button type="button" aria-pressed="'+(n===goal)+'" data-g="'+n+'">'+n+'</button>').join('')}
