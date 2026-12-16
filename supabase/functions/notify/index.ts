@@ -274,7 +274,11 @@ Deno.serve(async (req) => {
       if (!uid) return json({ error: "sin sesión" }, 401);
       const minute = Math.floor(Date.now() / 60e3);
       if (!(await once(`test:${uid}:${minute}`))) return json({ sent: 0, note: "esperá un minuto" });
-      const sent = await pushTo(uid, { title: "Notificaciones activadas ✅", body: "Así te van a llegar los avisos del grupo." });
+      const wait = Math.min(20, Math.max(0, Number(b.delay) || 0));
+      if (wait) await new Promise((r) => setTimeout(r, wait * 1000));
+      const sent = await pushTo(uid, wait
+        ? { title: "Prueba con el celu bloqueado 🔒", body: "Si ves esto en la pantalla bloqueada, las notificaciones andan perfecto." }
+        : { title: "Notificaciones activadas ✅", body: "Así te van a llegar los avisos del grupo." });
       return json({ sent });
     }
     if (b.cron) return json({ sent: await onCron(String(b.cron)) });

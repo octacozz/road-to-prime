@@ -483,7 +483,7 @@ textarea{min-height:76px;resize:vertical}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
 <script>
 {
-const VER='2026-12-16-2';
+const VER='2026-12-16-3';
 const SB_URL='https://vigmiymufavfutogdzox.supabase.co',SB_KEY='sb_publishable_b9RJDyU9HMSFqW7KCRdS-Q_D93nfX5L';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -900,7 +900,7 @@ async function refreshN(){
   $('#nState').textContent=txt;$('#nOpen').classList.toggle('on',nState==='on');
   $('#nSteps').hidden=nState!=='install';
   $('#nAct').hidden=nState==='install'||nState==='unsupported';
-  $('#nAct').textContent=nState==='on'?'Mandarme una de prueba':nState==='denied'?'Ver cómo desbloquearlas':'Activar notificaciones';
+  $('#nAct').textContent=nState==='on'?'Probar con el celu bloqueado':nState==='denied'?'Ver cómo desbloquearlas':'Activar notificaciones';
   $('#nLater').textContent=nState==='on'?'Listo':'Ahora no';
   const pr={...Object.fromEntries(NOPTS.map(o=>[o[0],o[3]])),...((members[me]||{}).notif||{})};
   $('#nList').innerHTML=NOPTS.map(([k,t,d])=>'<label class="nrow"><span><b>'+t+'</b><small>'+d+'</small></span><input type="checkbox" class="sw" data-np="'+k+'"'+(pr[k]?' checked':'')+'></label>').join('');
@@ -910,11 +910,11 @@ $('#nOpen').addEventListener('click',openN);
 $('#nLater').addEventListener('click',()=>{try{localStorage.setItem('rtp-n-asked','1')}catch(e){}$('#notif').close()});
 $('#nList').addEventListener('change',async e=>{const i=e.target.closest('[data-np]');if(!i||!me)return;const pr={...Object.fromEntries(NOPTS.map(o=>[o[0],o[3]])),...((members[me]||{}).notif||{}),[i.dataset.np]:i.checked};
   members[me]&&(members[me].notif=pr);const {error}=await sb.from('profiles').update({notif:pr}).eq('id',me);if(error){i.checked=!i.checked;$('#nMsg').textContent='No se pudo guardar. Probá de nuevo.'}});
-async function testPush(){const {data}=await sb.auth.getSession();const r=await fetch(FN,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+(data.session?data.session.access_token:'')},body:JSON.stringify({test:true})}).then(r=>r.json()).catch(()=>({}));return r.sent||0}
+async function testPush(delay){const {data}=await sb.auth.getSession();const r=await fetch(FN,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+(data.session?data.session.access_token:'')},body:JSON.stringify({test:true,delay:delay||0})}).then(r=>r.json()).catch(()=>({}));return r.sent||0}
 $('#nAct').addEventListener('click',async()=>{
   const btn=$('#nAct');
   if(nState==='denied'){$('#nMsg').textContent='Andá a Ajustes del iPhone › Notificaciones › Road to Prime y activá «Permitir notificaciones». Después volvé acá.';return}
-  if(nState==='on'){btn.disabled=true;const n=await testPush();$('#nMsg').textContent=n?'Listo: en unos segundos te llega una notificación de prueba.':'No se pudo mandar la prueba. Esperá un minuto y probá de nuevo.';btn.disabled=false;return}
+  if(nState==='on'){btn.disabled=true;$('#nMsg').textContent='Bloqueá el celular ahora: la prueba te llega en 15 segundos.';const n=await testPush(15);$('#nMsg').textContent=n?'Prueba enviada. Si no la viste con el celu bloqueado, revisá Ajustes › Notificaciones › Road to Prime.':'No se pudo mandar la prueba. Esperá un minuto y probá de nuevo.';btn.disabled=false;return}
   let perm;try{perm=await Notification.requestPermission()}catch(e){perm='default'}
   if(perm!=='granted'){await refreshN();$('#nMsg').textContent=perm==='denied'?'Las bloqueaste. Para activarlas: Ajustes › Notificaciones › Road to Prime.':'No se activaron. Probá de nuevo.';return}
   btn.disabled=true;btn.textContent='Activando…';
