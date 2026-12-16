@@ -339,12 +339,14 @@ main.wrap{padding-top:44px;padding-bottom:80px}
 .lastw small{display:block;color:var(--mute);font-size:12.5px;font-weight:700}
 .kd:disabled{opacity:1}
 .del{background:none;color:var(--mute);min-height:38px;padding:0 6px;font-weight:600;font-size:14px}
-.people{display:flex;gap:14px;overflow-x:auto;margin:0 -22px 16px;padding:4px 22px;scrollbar-width:none}
+.people{display:flex;gap:22px;overflow-x:auto;margin:0 -22px 10px;padding:24px 26px 10px;scrollbar-width:none}
 .people::-webkit-scrollbar{display:none}
-.people button{flex:none;display:grid;justify-items:center;gap:6px;background:none;padding:0;min-height:0;width:64px;font-size:13px;font-weight:600;color:var(--mute)}
-.people .av{width:58px;height:58px;font-size:22px;box-shadow:0 0 0 3px var(--bg),0 0 0 5px transparent}
+.people button{flex:none;display:grid;justify-items:center;gap:12px;background:none;padding:0;min-height:0;width:64px;font-size:13px;font-weight:600;color:var(--mute)}
+.people .av{width:58px;height:58px;font-size:22px}
+.people .av:not([class*=" fr-"]){box-shadow:0 0 0 3px var(--bg),0 0 0 5px transparent}
 .people button[aria-pressed=true]{color:var(--ink)}
-.people button[aria-pressed=true] .av{box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--hot)}
+.people button[aria-pressed=true] .av:not([class*=" fr-"]){box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--hot)}
+.people button[aria-pressed=true] .av[class*=" fr-"]{outline:2.5px solid var(--hot);outline-offset:10px}
 .people span.n{max-width:64px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .people .all{background:var(--ink);color:var(--bg)}
 .people .all svg{width:28px;height:28px}
@@ -430,7 +432,8 @@ main.wrap{padding-top:44px;padding-bottom:80px}
 </main>
 
 <style>
-dialog{border:0;border-radius:22px;padding:0;width:min(460px,calc(100% - 24px));max-height:calc(100% - 24px);background:var(--card);color:var(--ink)}
+html.lock{overflow:hidden}html.lock body{position:fixed;left:0;right:0;overflow:hidden}
+dialog{border:0;border-radius:22px;padding:0;width:min(460px,calc(100% - 24px));max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 28px);overscroll-behavior:contain;-webkit-overflow-scrolling:touch;background:var(--card);color:var(--ink)}
 dialog::backdrop{background:rgba(18,6,9,.66)}
 dialog form{padding:26px;display:grid;gap:18px}
 dialog h2{font-size:32px}
@@ -571,7 +574,7 @@ textarea{min-height:76px;resize:vertical}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
 <script>
 {
-const VER='2026-12-16-6';
+const VER='2026-12-16-7';
 const SB_URL='https://vigmiymufavfutogdzox.supabase.co',SB_KEY='sb_publishable_b9RJDyU9HMSFqW7KCRdS-Q_D93nfX5L';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -857,6 +860,12 @@ async function square(f){
     return (await new Promise(r=>c.toBlob(r,'image/jpeg',.85)))||f}catch(e){return f}
 }
 
+/* Fondo bloqueado mientras hay una solapa abierta */
+let lockY=0;
+function syncLock(){const open=!!document.querySelector('dialog[open]');const H=document.documentElement;
+  if(open&&!H.classList.contains('lock')){lockY=window.scrollY;document.body.style.top=-lockY+'px';H.classList.add('lock')}
+  else if(!open&&H.classList.contains('lock')){H.classList.remove('lock');document.body.style.top='';window.scrollTo(0,lockY)}}
+new MutationObserver(syncLock).observe(document.body,{subtree:true,attributes:true,attributeFilter:['open']});
 /* Check-in */
 let files=[],acts=[],actv={};
 const joinY=a=>a.length>1?a.slice(0,-1).join(', ')+' y '+a[a.length-1]:(a[0]||'');
