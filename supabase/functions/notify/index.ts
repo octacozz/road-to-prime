@@ -135,8 +135,10 @@ async function onCheckin(id: string) {
   const kind = c.kind || "entreno";
   let n = 0;
   if (kind === "entreno") {
-    const parts = [c.type, c.min ? `${c.min} min` : "", Number(c.km) ? `${Number(c.km)} km` : ""].filter(Boolean);
-    const body = parts.join(" · ") + (c.text ? `${parts.length ? " · " : ""}«${c.text}»` : "") || "Entrá a ver la foto.";
+    const actsArr: { type?: string; min?: number; km?: number }[] = Array.isArray(c.acts) && c.acts.length ? c.acts : [{ type: c.type, min: c.min, km: c.km }];
+    const head = actsArr.map((a) => [a.type, a.min ? `${a.min} min` : "", Number(a.km) ? `${Number(a.km)} km` : ""].filter(Boolean).join(" · ")).filter(Boolean).join(" + ");
+    const nm = Array.isArray(c.media) ? c.media.length : 0;
+    const body = (head + (c.text ? `${head ? " · " : ""}«${c.text}»` : "") || "Entrá a ver la foto.") + (nm > 1 ? ` (${nm} fotos)` : "");
     const names = withIds.map((t) => ps.find((p: { id: string }) => p.id === t)?.name).filter(Boolean);
     const con = names.length ? ` con ${names.length > 1 ? names.slice(0, -1).join(", ") + " y " + names[names.length - 1] : names[0]}` : "";
     n += await send(others, "entrenos", `ck:${c.id}`, { title: con ? `🔥 ${me.name} entrenó${con}` : `🔥 ${me.name} subió su entreno`, body, url: BASE + "#muro", tag: `ck-${c.id}` });
