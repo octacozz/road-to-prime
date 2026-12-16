@@ -135,20 +135,6 @@ async function onCheckin(id: string) {
     const parts = [c.type, c.min ? `${c.min} min` : "", Number(c.km) ? `${Number(c.km)} km` : ""].filter(Boolean);
     const body = parts.join(" · ") + (c.text ? `${parts.length ? " · " : ""}«${c.text}»` : "") || "Entrá a ver la foto.";
     n += await send(others, "entrenos", `ck:${c.id}`, { title: `🔥 ${me.name} subió su entreno`, body, url: BASE + "#muro", tag: `ck-${c.id}` });
-    // ¿Con este día llegó a la meta?
-    const wk = mondayOf(c.date);
-    if (wk === mondayOf(keyOf(artNow()))) {
-      const { data: mine } = await sb.from("checkins").select("id,date,kind").eq("user_id", c.user_id).gte("date", wk);
-      const ent = (mine || []).filter((r: { kind: string }) => (r.kind || "entreno") === "entreno");
-      const days = new Set(ent.map((r: { date: string }) => r.date));
-      const sameDay = ent.filter((r: { date: string }) => r.date === c.date).length;
-      const goal = me.goal || 3;
-      if (days.size === goal && sameDay === 1) {
-        n += await send(others, "entrenos", `meta:${c.user_id}:${wk}`, {
-          title: `🏁 ${me.name} cumplió su meta`, body: `${goal} de ${goal} días esta semana. Mandale un aliento.`, url: BASE + "#tabla",
-        });
-      }
-    }
   } else {
     const title = kind === "comida" ? `🍽️ ${me.name} subió su ${(c.type || "comida").toLowerCase()}` : `✨ ${me.name} sumó un extra`;
     n += await send(others, "comidas", `ck:${c.id}`, { title, body: c.text || c.type || "Entrá a ver la foto.", url: BASE + "#muro", tag: `ck-${c.id}` });
@@ -212,7 +198,7 @@ async function onCron(kind: string) {
       let s = 0, d = addDays(parse(today), -1);
       while (S.has(keyOf(d))) { s++; d = addDays(d, -1); }
       if (s < 2) return null;
-      return { title: `Tenés ${s} días de racha 🔥`, body: "Hoy todavía no entrenaste. ¿La cortás o la seguís?" };
+      return { title: `Tenés ${s} días de racha 🔥`, body: "Hoy todavía no subiste tu entreno. ¿La cortás o la seguís?" };
     });
   }
   if (kind === "viernes") {
@@ -230,12 +216,25 @@ async function onCron(kind: string) {
   }
   if (kind === "domingo") {
     const active = ps.filter((p: { since: string }) => !p.since || p.since <= today);
-    const met = active.filter((p: { id: string; goal: number }) => weekCount(D[p.id], wk) >= (p.goal || 3)).length;
-    const lead = await voteLeader(wk);
-    const extra = lead ? ` La foto de la semana fue la de ${byId[lead.user_id]?.name || "alguien"}: ${plural(lead.n, "voto", "votos")}.` : "";
-    return send(ids, "recordatorios", `domingo:${wk}`, {
-      title: "Cierre de semana", body: `${met} de ${active.length} cumplieron su meta.${extra}`, url: BASE + "#tabla",
+    const metP = active.filter((p: { id: string; goal: number }) => weekCount(D[p.id], wk) >= (p.goal || 3));
+    const names = metP.map((p: { name: string }) => p.name);
+    const list = names.length > 1 ? names.slice(0, -1).join(", ") + " y " + names[names.length - 1] : names[0] || "";
+    return send(ids, "recordatorios", `domingo:${wk}`, (uid) => {
+      const mine = metP.some((p: { id: string }) => p.id === uid);
+      return {
+        title: `🏁 Cierre de semana: ${metP.length} de ${active.length} cumplieron`,
+        body: (names.length ? `Cumplieron su meta: ${list}.` : "Esta semana nadie llegó a la meta.") + (mine ? " ¡Vos también!" : " La semana que viene va la tuya."),
+        url: BASE + "#tabla",
+      };
     });
+  }
+  if (kind === "foto") {
+    const lead = await voteLeader(wk);
+    if (!lead) return 0;
+    const who = byId[lead.user_id]?.name || "alguien";
+    return send(ids, "foto", `fotowin:${wk}`, (uid) => uid === lead.user_id
+      ? { title: "🏆 ¡Tu foto es la foto de la semana!", body: `Ganaste con ${plural(lead.n, "voto", "votos")}.`, url: BASE + "#muro" }
+      : { title: `🏆 La foto de la semana es de ${who}`, body: `Ganó con ${plural(lead.n, "voto", "votos")}. Entrá a verla.`, url: BASE + "#muro" });
   }
   if (kind === "lunes") {
     return send(ids, "recordatorios", `lunes:${wk}`, (uid) => ({
