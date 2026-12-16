@@ -94,11 +94,12 @@ async function people() {
   return data || [];
 }
 async function entrenoDates(since: string) {
-  const { data } = await sb.from("checkins").select("user_id,date,kind").gte("date", since);
+  const { data } = await sb.from("checkins").select("user_id,date,kind,with_ids").gte("date", since);
   const m: Record<string, Set<string>> = {};
-  (data || []).forEach((r: { user_id: string; date: string; kind: string }) => {
+  (data || []).forEach((r: { user_id: string; date: string; kind: string; with_ids: string[] }) => {
     if ((r.kind || "entreno") !== "entreno") return;
     (m[r.user_id] ||= new Set()).add(r.date);
+    (r.with_ids || []).forEach((t) => (m[t] ||= new Set()).add(r.date));
   });
   return m;
 }
@@ -128,13 +129,18 @@ async function onCheckin(id: string) {
   const ps = await people();
   const me = ps.find((p: { id: string }) => p.id === c.user_id);
   if (!me) return 0;
-  const others = ps.filter((p: { id: string }) => p.id !== c.user_id).map((p: { id: string }) => p.id);
+  const withIds: string[] = (c.with_ids || []).filter((t: string) => t !== c.user_id && ps.some((p: { id: string }) => p.id === t));
+  const others = ps.filter((p: { id: string }) => p.id !== c.user_id && !withIds.includes(p.id)).map((p: { id: string }) => p.id);
+  const allOthers = ps.filter((p: { id: string }) => p.id !== c.user_id).map((p: { id: string }) => p.id);
   const kind = c.kind || "entreno";
   let n = 0;
   if (kind === "entreno") {
     const parts = [c.type, c.min ? `${c.min} min` : "", Number(c.km) ? `${Number(c.km)} km` : ""].filter(Boolean);
     const body = parts.join(" · ") + (c.text ? `${parts.length ? " · " : ""}«${c.text}»` : "") || "Entrá a ver la foto.";
-    n += await send(others, "entrenos", `ck:${c.id}`, { title: `🔥 ${me.name} subió su entreno`, body, url: BASE + "#muro", tag: `ck-${c.id}` });
+    const names = withIds.map((t) => ps.find((p: { id: string }) => p.id === t)?.name).filter(Boolean);
+    const con = names.length ? ` con ${names.length > 1 ? names.slice(0, -1).join(", ") + " y " + names[names.length - 1] : names[0]}` : "";
+    n += await send(others, "entrenos", `ck:${c.id}`, { title: con ? `🔥 ${me.name} entrenó${con}` : `🔥 ${me.name} subió su entreno`, body, url: BASE + "#muro", tag: `ck-${c.id}` });
+    if (withIds.length) n += await send(withIds, "entrenos", `tag:${c.id}`, { title: `🤝 ${me.name} te sumó a su entreno`, body: "Te cuenta como día entrenado. ¡Bien ahí!", url: BASE + "#muro", tag: `ck-${c.id}` });
     // ¿Con este día llegó a la meta?
     const wk = mondayOf(c.date);
     if (wk === mondayOf(keyOf(artNow()))) {
@@ -144,7 +150,7 @@ async function onCheckin(id: string) {
       const sameDay = ent.filter((r: { date: string }) => r.date === c.date).length;
       const goal = me.goal || 3;
       if (days.size === goal && sameDay === 1) {
-        n += await send(others, "entrenos", `meta:${c.user_id}:${wk}`, {
+        n += await send(allOthers, "entrenos", `meta:${c.user_id}:${wk}`, {
           title: `🏁 ${me.name} cumplió su meta`, body: `${goal} de ${goal} días esta semana. Mandale un aliento.`, url: BASE + "#tabla",
         });
       }
