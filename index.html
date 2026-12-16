@@ -2,7 +2,14 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Road to Prime">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#d01f3a">
 <meta name="description" content="Road to Prime: rachas, metas semanales y fotos de entrenamiento entre amigos.">
 <title>Road to Prime</title>
@@ -29,7 +36,7 @@ button:disabled{opacity:.55;cursor:default}
 <body>
 
 <style>
-#auth{position:fixed;inset:0;z-index:50;background:var(--red);color:#fff;display:grid;place-items:center;padding:24px;overflow:auto}
+#auth{position:fixed;inset:0;z-index:50;background:var(--red);color:#fff;display:grid;place-items:center;padding:calc(24px + env(safe-area-inset-top)) 24px 24px;overflow:auto}
 #auth[hidden]{display:none}
 #upd{position:fixed;z-index:60;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));min-height:52px;border-radius:16px;background:var(--sun);color:#1b1206;box-shadow:0 8px 24px rgba(0,0,0,.3)}
 #upd[hidden]{display:none}
@@ -64,7 +71,7 @@ button:disabled{opacity:.55;cursor:default}
 </div>
 
 <style>
-.hero{position:relative;background:linear-gradient(var(--red) 0 60%,#b5162f 60%);color:#fff;overflow:hidden;padding:44px 0 0}
+.hero{position:relative;background:linear-gradient(var(--red) 0 60%,#b5162f 60%);color:#fff;overflow:hidden;padding:calc(44px + env(safe-area-inset-top)) 0 0}
 .road{position:absolute;left:50%;top:52%;width:150%;height:90%;transform:translateX(-50%);pointer-events:none}
 .hin{position:relative;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:28px;align-items:center;padding-bottom:40px}
 .brand{display:flex;align-items:center;gap:10px;font-weight:800;opacity:.9}
@@ -115,7 +122,8 @@ button:disabled{opacity:.55;cursor:default}
 </header>
 
 <style>
-nav{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--line)}
+#sbar{position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);background:var(--red);z-index:7}
+nav{position:sticky;top:env(safe-area-inset-top);z-index:5;background:var(--card);border-bottom:1px solid var(--line)}
 nav .wrap{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
 nav button{background:none;border-radius:0;min-height:52px;font-weight:700;color:var(--mute);border-bottom:3px solid transparent;padding:0 4px}
 nav button[aria-selected=true]{color:var(--hot);border-bottom-color:var(--hot)}
@@ -127,6 +135,7 @@ main.wrap{padding-top:44px;padding-bottom:80px}
 .note:empty{display:none}
 .empty{padding:16px 0;color:var(--mute);margin:0}
 </style>
+<div id="sbar" aria-hidden="true"></div>
 <nav aria-label="Secciones"><div class="wrap" role="tablist">
   <button role="tab" data-tab="grupo" aria-selected="true">Grupo</button>
   <button role="tab" data-tab="tabla" aria-selected="false">Tabla</button>
@@ -350,6 +359,7 @@ main.wrap{padding-top:44px;padding-bottom:80px}
 @media(max-width:760px){.yo{grid-template-columns:minmax(0,1fr)}}
 </style>
 <section id="yo" role="tabpanel" hidden>
+  <button class="nbtn" id="nOpen" type="button"><span class="nic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></span><span class="ntx"><b>Notificaciones</b><small id="nState">Tocá para configurarlas</small></span><span aria-hidden="true">›</span></button>
   <div class="sh"><h2>Mi progreso</h2><div class="chips"><button class="chip" id="editBtn" type="button" hidden>Editar perfil y meta</button><button class="chip" id="outBtn" type="button">Cerrar sesión</button></div></div>
   <div class="yo">
     <div class="card"><h3>Últimas 16 semanas</h3><div class="heat"><div class="hl"></div><div class="hg" id="heat"></div></div>
@@ -393,6 +403,30 @@ textarea{min-height:76px;resize:vertical}
 .addt{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
 #distRow[hidden]{display:none}
 .types button{min-height:40px;border-radius:99px;padding:0 14px}
+.nbtn{display:flex;align-items:center;gap:14px;width:100%;text-align:start;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 16px;margin-bottom:24px;min-height:64px;font-size:20px;color:var(--mute)}
+.nic{width:42px;height:42px;border-radius:12px;background:var(--red);color:#fff;display:grid;place-items:center;flex:none}
+.ntx{flex:1;display:grid;color:var(--ink)}.ntx b{font-size:16px}.ntx small{font-size:14px;color:var(--mute);font-weight:500}
+.nbtn.on .nic{background:#1f8a4c}
+#notif{width:min(440px,calc(100% - 16px));max-height:calc(100% - 24px);padding:0;overflow:auto;border-radius:24px;background:var(--bg)}
+.nhead{background:var(--red);color:#fff;padding:24px 22px 20px;display:grid;gap:10px}
+.nlogo{display:flex;width:max-content;padding:3px;border-radius:15px;background:#fff}
+.nhead h2{font-size:30px}
+.nhead p{margin:0;font-size:16px;line-height:1.4;opacity:.95}
+.nbody{padding:16px 22px 0;display:grid;gap:14px}
+.nlab{display:block;font-size:13.5px;font-weight:700;color:var(--mute);margin-bottom:8px}
+.nsteps{margin:0;padding:0;list-style:none;display:grid;gap:8px}
+.nsteps li{display:flex;gap:12px;align-items:center;font-size:16px}
+.nsteps li>span{flex:none;width:30px;height:30px;border-radius:50%;background:var(--red);color:#fff;display:grid;place-items:center;font-weight:700;font-size:15px}
+.nmsg{margin:0;font-weight:600;padding:12px 14px;border-radius:12px;background:var(--soft)}
+.nmsg:empty{display:none}
+.nrow{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;border-top:1px solid var(--line);cursor:pointer}
+.nrow span{display:grid}.nrow b{font-size:16px}.nrow small{font-size:13.5px;color:var(--mute);font-weight:500}
+.sw{appearance:none;-webkit-appearance:none;margin:0;width:51px;height:31px;border-radius:99px;background:light-dark(#d9cfcd,#4a3236);position:relative;cursor:pointer;flex:none;transition:background .2s}
+.sw::before{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 4px rgba(0,0,0,.25);transition:transform .2s}
+.sw:checked{background:var(--red)}.sw:checked::before{transform:translateX(20px)}
+.nfoot{padding:16px 22px calc(18px + env(safe-area-inset-bottom));display:grid;gap:6px}
+.nfoot .go{width:100%}
+.nlater{background:none;color:var(--mute)}
 #lightbox{width:min(720px,calc(100% - 16px));background:#000}
 #lightbox img,#lightbox video{display:block;width:100%;max-height:80vh;object-fit:contain;background:#000}
 #lightbox [hidden]{display:none}
@@ -431,12 +465,25 @@ textarea{min-height:76px;resize:vertical}
   </form>
 </dialog>
 
+<dialog id="notif" aria-labelledby="nTitle">
+  <div class="nhead"><span class="nlogo"><svg viewBox="0 0 100 100" width="48" height="48" aria-hidden="true"><rect width="100" height="100" rx="22.5" fill="#d01f3a"/><circle cx="50" cy="50" r="22" fill="#ffc53d"/><g fill="#1d0b10" transform="translate(50 40.5) scale(.85) translate(-50 -40.5)"><rect x="37" y="39" width="26" height="3.4" rx="1"/><rect x="37.2" y="33" width="4.4" height="15" rx="1.4"/><rect x="58.4" y="33" width="4.4" height="15" rx="1.4"/><rect x="34" y="36" width="3.4" height="9" rx="1.2"/><rect x="62.6" y="36" width="3.4" height="9" rx="1.2"/></g><path d="M0 50H100V77.5A22.5 22.5 0 0 1 77.5 100H22.5A22.5 22.5 0 0 1 0 77.5Z" fill="#9c1026"/><path d="M45.5 50H54.5L80 100H20Z" fill="#1d0b10"/><path d="M49.2 55H50.8L51.3 62H48.7Z M48.3 68H51.7L52.6 78H47.4Z M47 85H53L54.4 100H45.6Z" fill="#ffc53d"/></svg></span><h2 id="nTitle">Que no se te pase nada del grupo</h2><p>Enterate cuando alguien entrena, te reacciona o te alienta, aunque tengas la app cerrada.</p></div>
+  <div class="nbody">
+    <div id="nSteps" hidden><span class="nlab">En iPhone, una sola vez</span><ol class="nsteps">
+      <li><span>1</span>En Safari, tocá Compartir <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px"><path d="M12 3v12M7 8l5-5 5 5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg></li>
+      <li><span>2</span>Elegí «Agregar a inicio»</li>
+      <li><span>3</span>Abrí Road to Prime desde el ícono nuevo</li>
+      <li><span>4</span>Tocá «Activar» y después «Permitir»</li></ol></div>
+    <p class="nmsg" id="nMsg" role="status"></p>
+    <div id="nPrefs"><span class="nlab">Qué querés recibir</span><div id="nList"></div></div>
+  </div>
+  <div class="nfoot"><button type="button" class="go" id="nAct">Activar notificaciones</button><button type="button" class="nlater" id="nLater">Ahora no</button></div>
+</dialog>
 <dialog id="lightbox"><img id="lbImg" alt=""><video id="lbVid" controls playsinline hidden></video><p id="lbTxt"></p><button type="button" id="lbClose">Cerrar</button></dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
 <script>
 {
-const VER='2026-12-14-4';
+const VER='2026-12-16-1';
 const SB_URL='https://vigmiymufavfutogdzox.supabase.co',SB_KEY='sb_publishable_b9RJDyU9HMSFqW7KCRdS-Q_D93nfX5L';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -626,7 +673,7 @@ async function loadAll(){
     ]);
     const err=[p,c,k,a,v].find(r=>r.error);if(err)throw err.error;
     const own={};c.data.forEach(r=>{own[r.id]=r.user_id});
-    members={};p.data.forEach(r=>{members[r.id]={name:r.name,goal:r.goal,types:r.types,photo:r.photo,photoPath:r.photo_path,since:r.since,admin:r.is_admin}});
+    members={};p.data.forEach(r=>{members[r.id]={name:r.name,goal:r.goal,types:r.types,photo:r.photo,photoPath:r.photo_path,since:r.since,admin:r.is_admin,notif:r.notif}});
     checks={};c.data.forEach(r=>{(checks[r.user_id]||(checks[r.user_id]={}))[r.id]={id:r.id,kind:r.kind||'entreno',date:r.date,ts:Date.parse(r.ts),type:r.type,min:r.min,km:+r.km||0,text:r.text,img:r.img,imgPath:r.img_path,video:r.video,videoPath:r.video_path}});
     reacts={};k.data.forEach(r=>{if(!own[r.checkin_id])return;const kk=own[r.checkin_id]+'~'+r.checkin_id;(reacts[kk]||(reacts[kk]={}))[r.user_id]=r.emoji});
     aliento={};a.data.forEach(r=>{const kk=r.target+'~'+r.week;(aliento[kk]||(aliento[kk]=new Set())).add(r.user_id)});
@@ -688,7 +735,7 @@ $('#joinForm').addEventListener('submit',async e=>{
     if(avFile){const a=await upload(await square(avFile),'perfil');doc.photo=a.url;doc.photo_path=a.path}
     const {error}=await sb.from('profiles').upsert(doc);if(error)throw error;
     if(prev.photoPath&&prev.photoPath!==doc.photo_path)rmFile(prev.photoPath);
-    $('#join').close();await loadAll();
+    const isNew=!prev.name;$('#join').close();await loadAll();if(isNew)setTimeout(maybeAskN,600);
   }
   catch(err){$('#jErr').textContent='No se pudo guardar: '+(err&&err.message||'probá de nuevo.')}
   btn.disabled=false;
@@ -836,6 +883,57 @@ $('#authForm').addEventListener('submit',async e=>{
 });
 $('#outBtn').addEventListener('click',async()=>{await sb.auth.signOut()});
 
+/* Notificaciones */
+const FN=SB_URL+'/functions/v1/notify';
+const NOPTS=[['entrenos','Entrenos del grupo','Cuando alguien hace check-in o cumple su meta',true],['reacciones','Reacciones y alientos','Lo que te mandan a vos',true],['foto','Foto de la semana','Si tu foto va ganando',true],['recordatorios','Recordatorios de racha','Solo si estás por cortarla, y el cierre del domingo',true],['comidas','Comidas y extras','Cuando alguien sube una comida o un extra',false]];
+const isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const isApp=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const pushOK=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+let swReg=null,nState='?';
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').then(r=>{swReg=r}).catch(()=>{});
+const b64=s=>{const p='='.repeat((4-s.length%4)%4);const r=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(r,c=>c.charCodeAt(0))};
+async function currentSub(){try{const r=swReg||await navigator.serviceWorker.ready;return await r.pushManager.getSubscription()}catch(e){return null}}
+async function refreshN(){
+  if(isIOS&&!isApp())nState='install';else if(!pushOK())nState='unsupported';else if(Notification.permission==='denied')nState='denied';else nState=(Notification.permission==='granted'&&await currentSub())?'on':'off';
+  const txt={install:'Primero agregá la app a la pantalla de inicio',unsupported:'Este navegador no permite notificaciones',denied:'Bloqueadas en los ajustes del celular',on:'Activadas en este celular',off:'Desactivadas: tocá para activarlas'}[nState];
+  $('#nState').textContent=txt;$('#nOpen').classList.toggle('on',nState==='on');
+  $('#nSteps').hidden=nState!=='install';
+  $('#nAct').hidden=nState==='install'||nState==='unsupported';
+  $('#nAct').textContent=nState==='on'?'Mandarme una de prueba':nState==='denied'?'Ver cómo desbloquearlas':'Activar notificaciones';
+  $('#nLater').textContent=nState==='on'?'Listo':'Ahora no';
+  const pr={...Object.fromEntries(NOPTS.map(o=>[o[0],o[3]])),...((members[me]||{}).notif||{})};
+  $('#nList').innerHTML=NOPTS.map(([k,t,d])=>'<label class="nrow"><span><b>'+t+'</b><small>'+d+'</small></span><input type="checkbox" class="sw" data-np="'+k+'"'+(pr[k]?' checked':'')+'></label>').join('');
+}
+function openN(){$('#nMsg').textContent='';refreshN();if(!$('#notif').open)$('#notif').showModal()}
+$('#nOpen').addEventListener('click',openN);
+$('#nLater').addEventListener('click',()=>{try{localStorage.setItem('rtp-n-asked','1')}catch(e){}$('#notif').close()});
+$('#nList').addEventListener('change',async e=>{const i=e.target.closest('[data-np]');if(!i||!me)return;const pr={...Object.fromEntries(NOPTS.map(o=>[o[0],o[3]])),...((members[me]||{}).notif||{}),[i.dataset.np]:i.checked};
+  members[me]&&(members[me].notif=pr);const {error}=await sb.from('profiles').update({notif:pr}).eq('id',me);if(error){i.checked=!i.checked;$('#nMsg').textContent='No se pudo guardar. Probá de nuevo.'}});
+async function testPush(){const {data}=await sb.auth.getSession();const r=await fetch(FN,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+(data.session?data.session.access_token:'')},body:JSON.stringify({test:true})}).then(r=>r.json()).catch(()=>({}));return r.sent||0}
+$('#nAct').addEventListener('click',async()=>{
+  const btn=$('#nAct');
+  if(nState==='denied'){$('#nMsg').textContent='Andá a Ajustes del iPhone › Notificaciones › Road to Prime y activá «Permitir notificaciones». Después volvé acá.';return}
+  if(nState==='on'){btn.disabled=true;const n=await testPush();$('#nMsg').textContent=n?'Listo: en unos segundos te llega una notificación de prueba.':'No se pudo mandar la prueba. Esperá un minuto y probá de nuevo.';btn.disabled=false;return}
+  let perm;try{perm=await Notification.requestPermission()}catch(e){perm='default'}
+  if(perm!=='granted'){await refreshN();$('#nMsg').textContent=perm==='denied'?'Las bloqueaste. Para activarlas: Ajustes › Notificaciones › Road to Prime.':'No se activaron. Probá de nuevo.';return}
+  btn.disabled=true;btn.textContent='Activando…';
+  try{
+    const reg=swReg||await navigator.serviceWorker.ready;
+    const k=await fetch(FN,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({setup:true})}).then(r=>r.json());
+    if(!k.publicKey)throw new Error('sin clave');
+    let sub=await reg.pushManager.getSubscription();
+    if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64(k.publicKey)});
+    const j=sub.toJSON();
+    const {error}=await sb.from('push_subs').upsert({endpoint:j.endpoint,user_id:me,p256dh:j.keys.p256dh,auth:j.keys.auth,ua:navigator.userAgent.slice(0,200)},{onConflict:'endpoint'});
+    if(error)throw error;
+    await refreshN();const n=await testPush();
+    $('#nMsg').textContent=n?'¡Listo! Te mandamos una notificación de prueba.':'Quedaron activadas.';
+    try{localStorage.setItem('rtp-n-asked','1')}catch(e){}
+  }catch(x){$('#nMsg').textContent='No se pudieron activar ('+(x&&x.message||'error')+'). Probá de nuevo.'}
+  btn.disabled=false;refreshN();
+});
+async function maybeAskN(){await refreshN();let asked=false;try{asked=localStorage.getItem('rtp-n-asked')==='1'}catch(e){}if(!asked&&(nState==='off'||nState==='install')&&!$('#join').open)openN()}
+
 /* Arranque */
 render();
 let chan=null;
@@ -848,7 +946,7 @@ async function onSession(session){
   note('Cargando…');
   await loadAll();
   $('#goBtn').disabled=false;
-  if(!members[me]&&!$('#join').open)openJoin();
+  if(!members[me]&&!$('#join').open)openJoin();else setTimeout(maybeAskN,1500);
   chan=sb.channel('cambios');['profiles','checkins','reactions','cheers','votes'].forEach(t=>chan.on('postgres_changes',{event:'*',schema:'public',table:t},soon));chan.subscribe();
 }
 if(!window.supabase){$('#auth').hidden=false;$('#aErr').textContent='No se pudo cargar la app. Revisá tu conexión y recargá.'}
