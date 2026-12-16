@@ -483,7 +483,7 @@ textarea{min-height:76px;resize:vertical}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
 <script>
 {
-const VER='2026-12-16-1';
+const VER='2026-12-16-2';
 const SB_URL='https://vigmiymufavfutogdzox.supabase.co',SB_KEY='sb_publishable_b9RJDyU9HMSFqW7KCRdS-Q_D93nfX5L';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -891,6 +891,7 @@ const isApp=()=>matchMedia('(display-mode: standalone)').matches||navigator.stan
 const pushOK=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
 let swReg=null,nState='?';
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').then(r=>{swReg=r}).catch(()=>{});
+const tmo=(p,ms,step)=>Promise.race([p,new Promise((_,j)=>setTimeout(()=>j(new Error(step)),ms))]);
 const b64=s=>{const p='='.repeat((4-s.length%4)%4);const r=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(r,c=>c.charCodeAt(0))};
 async function currentSub(){try{const r=swReg||await navigator.serviceWorker.ready;return await r.pushManager.getSubscription()}catch(e){return null}}
 async function refreshN(){
@@ -918,11 +919,13 @@ $('#nAct').addEventListener('click',async()=>{
   if(perm!=='granted'){await refreshN();$('#nMsg').textContent=perm==='denied'?'Las bloqueaste. Para activarlas: Ajustes › Notificaciones › Road to Prime.':'No se activaron. Probá de nuevo.';return}
   btn.disabled=true;btn.textContent='Activando…';
   try{
-    const reg=swReg||await navigator.serviceWorker.ready;
-    const k=await fetch(FN,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({setup:true})}).then(r=>r.json());
+    if(!swReg){try{swReg=await navigator.serviceWorker.register('sw.js')}catch(e){}}
+    const reg=await tmo(navigator.serviceWorker.ready,15000,'el servicio de avisos no arrancó');
+    const k=await tmo(fetch(FN,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({setup:true})}).then(r=>r.json()),15000,'sin respuesta del servidor');
     if(!k.publicKey)throw new Error('sin clave');
-    let sub=await reg.pushManager.getSubscription();
-    if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64(k.publicKey)});
+    btn.textContent='Conectando con el iPhone…';
+    let sub=await tmo(reg.pushManager.getSubscription(),10000,'no se pudo leer la suscripción');
+    if(!sub)sub=await tmo(reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64(k.publicKey)}),25000,'el iPhone no respondió a la suscripción');
     const j=sub.toJSON();
     const {error}=await sb.from('push_subs').upsert({endpoint:j.endpoint,user_id:me,p256dh:j.keys.p256dh,auth:j.keys.auth,ua:navigator.userAgent.slice(0,200)},{onConflict:'endpoint'});
     if(error)throw error;
