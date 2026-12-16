@@ -135,6 +135,20 @@ async function onCheckin(id: string) {
     const parts = [c.type, c.min ? `${c.min} min` : "", Number(c.km) ? `${Number(c.km)} km` : ""].filter(Boolean);
     const body = parts.join(" · ") + (c.text ? `${parts.length ? " · " : ""}«${c.text}»` : "") || "Entrá a ver la foto.";
     n += await send(others, "entrenos", `ck:${c.id}`, { title: `🔥 ${me.name} subió su entreno`, body, url: BASE + "#muro", tag: `ck-${c.id}` });
+    // ¿Con este día llegó a la meta?
+    const wk = mondayOf(c.date);
+    if (wk === mondayOf(keyOf(artNow()))) {
+      const { data: mine } = await sb.from("checkins").select("id,date,kind").eq("user_id", c.user_id).gte("date", wk);
+      const ent = (mine || []).filter((r: { kind: string }) => (r.kind || "entreno") === "entreno");
+      const days = new Set(ent.map((r: { date: string }) => r.date));
+      const sameDay = ent.filter((r: { date: string }) => r.date === c.date).length;
+      const goal = me.goal || 3;
+      if (days.size === goal && sameDay === 1) {
+        n += await send(others, "entrenos", `meta:${c.user_id}:${wk}`, {
+          title: `🏁 ${me.name} cumplió su meta`, body: `${goal} de ${goal} días esta semana. Mandale un aliento.`, url: BASE + "#tabla",
+        });
+      }
+    }
   } else {
     const title = kind === "comida" ? `🍽️ ${me.name} subió su ${(c.type || "comida").toLowerCase()}` : `✨ ${me.name} sumó un extra`;
     n += await send(others, "comidas", `ck:${c.id}`, { title, body: c.text || c.type || "Entrá a ver la foto.", url: BASE + "#muro", tag: `ck-${c.id}` });
