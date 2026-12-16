@@ -256,6 +256,10 @@ main.wrap{padding-top:44px;padding-bottom:80px}
 .av{position:relative;container-type:size}.av img{width:100%;height:100%;object-fit:cover;display:block;border-radius:50%}
 .fr-bronce::after{content:"🐣";position:absolute;left:50%;top:-30%;transform:translateX(-50%);font-size:42cqw;line-height:1}
 .fr-bronce{box-shadow:0 0 0 1.9px var(--bg),0 0 0 4.3px #7cc242,0 0 0 5.9px var(--bg),0 0 0 6.8px #b9e48f}
+.fr-toro{box-shadow:0 0 0 1.9px var(--bg),0 0 0 4.3px #8a2b12,0 0 0 5.9px var(--bg),0 0 0 6.8px #c8643a}
+.fr-toro::after{content:"🐂";position:absolute;left:50%;top:-30%;transform:translateX(-50%);font-size:42cqw;line-height:1}
+.fr-gorila{box-shadow:0 0 0 1.9px var(--bg),0 0 0 5px #3a3d44,0 0 0 6.4px #9aa0aa}
+.fr-gorila::after{content:"🦍";position:absolute;left:50%;top:-30%;transform:translateX(-50%);font-size:42cqw;line-height:1}
 .fr-fuego{box-shadow:0 0 0 1.9px var(--bg),0 0 0 4.3px #ff5a1f,0 0 11.2px 3.1px rgba(255,90,31,.55)}
 .fr-fuego::after{content:"🔥";position:absolute;left:50%;top:-30%;transform:translateX(-50%);font-size:42cqw;line-height:1}
 .fr-equipo::after{content:"🤝";position:absolute;left:50%;top:-30%;transform:translateX(-50%);font-size:42cqw;line-height:1}
@@ -282,8 +286,6 @@ main.wrap{padding-top:44px;padding-bottom:80px}
 .fr-nado::before{content:"🏊";position:absolute;right:-14%;bottom:-10%;width:46%;height:46%;border-radius:50%;background:#1e90ff;box-shadow:0 0 0 2.5px var(--bg);display:grid;place-items:center;font-size:28cqw;line-height:1}
 .fr-futbol{box-shadow:0 0 0 1.9px var(--bg),0 0 0 4.3px #1f8a4c}
 .fr-futbol::before{content:"⚽";position:absolute;right:-14%;bottom:-10%;width:46%;height:46%;border-radius:50%;background:#1f8a4c;box-shadow:0 0 0 2.5px var(--bg);display:grid;place-items:center;font-size:28cqw;line-height:1}
-.fr-basquet{box-shadow:0 0 0 1.9px var(--bg),0 0 0 4.3px #e2722b}
-.fr-basquet::before{content:"🏀";position:absolute;right:-14%;bottom:-10%;width:46%;height:46%;border-radius:50%;background:#e2722b;box-shadow:0 0 0 2.5px var(--bg);display:grid;place-items:center;font-size:28cqw;line-height:1}
 .fr-rugby{box-shadow:0 0 0 1.9px var(--bg),0 0 0 4.3px #7a4b2a}
 .fr-rugby::before{content:"🏉";position:absolute;right:-14%;bottom:-10%;width:46%;height:46%;border-radius:50%;background:#7a4b2a;box-shadow:0 0 0 2.5px var(--bg);display:grid;place-items:center;font-size:28cqw;line-height:1}
 .fr-raqueta{box-shadow:0 0 0 1.9px var(--bg),0 0 0 4.3px #a8c400}
@@ -574,7 +576,7 @@ textarea{min-height:76px;resize:vertical}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
 <script>
 {
-const VER='2026-12-16-7';
+const VER='2026-12-16-8';
 const SB_URL='https://vigmiymufavfutogdzox.supabase.co',SB_KEY='sb_publishable_b9RJDyU9HMSFqW7KCRdS-Q_D93nfX5L';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -607,8 +609,8 @@ let ckind='entreno',kfilter='all',sb=null,me=null,isAdmin=false,members={},check
 
 const hue=id=>{let h=0;for(const c of String(id))h=(h*31+c.charCodeAt(0))>>>0;return COLORS[h%COLORS.length]};
 const SPORT=(...ts)=>s=>ts.reduce((n,t)=>n+(s.types[t]||0),0)>=10;
-const FRAMES=[['','Sin marco','Siempre disponible',()=>true,'l'],['bronce','Rookie','Tu primer check-in',s=>s.days>=1,'l'],['fuego','Fuego','7 días seguidos entrenando',s=>s.bestDay>=7,'l'],['equipo','Equipo','5 entrenos con amigos',s=>s.together>=5,'l'],['oro','Oro','4 semanas seguidas cumpliendo',s=>s.bestWeek>=4,'l'],['popular','Popular','50 reacciones en tus fotos',s=>s.rxIn>=50,'l'],['corona','Corona','Ganar la foto de la semana',s=>s.wins>=1,'l'],['prime','Prime','Una semana perfecta: 7 de 7',s=>s.perfect,'l'],['diamante','Diamante','50 días entrenados',s=>s.days>=50,'l'],['leyenda','Leyenda','100 días entrenados',s=>s.days>=100,'l'],
-['gym','Gimnasio','10 entrenos de gimnasio',SPORT('Gimnasio','Fuerza','Crossfit','Funcional'),'d'],['run','Running','10 salidas a correr',SPORT('Running'),'d'],['bici','Ciclismo','10 salidas en bici',SPORT('Ciclismo'),'d'],['nado','Natación','10 entrenos de natación',SPORT('Natación'),'d'],['futbol','Fútbol','10 partidos de fútbol',SPORT('Fútbol'),'d'],['basquet','Básquet','10 entrenos de básquet',SPORT('Básquet'),'d'],['rugby','Rugby','10 entrenos de rugby',SPORT('Rugby'),'d'],['raqueta','Pádel y tenis','10 partidos de pádel o tenis',SPORT('Pádel','Tenis'),'d'],['boxeo','Boxeo','10 entrenos de boxeo',SPORT('Boxeo'),'d'],['yoga','Yoga y movilidad','10 sesiones de yoga o movilidad',SPORT('Yoga','Movilidad','Pilates'),'d']];
+const FRAMES=[['','Sin marco','Siempre disponible',()=>true,'l'],['bronce','Rookie','Tu primer check-in',s=>s.days>=1,'l'],['toro','Toro','Cumplir tu primera semana',s=>s.weeksMet>=1,'l'],['fuego','Fuego','7 días seguidos entrenando',s=>s.bestDay>=7,'l'],['equipo','Equipo','5 entrenos con amigos',s=>s.together>=5,'l'],['oro','Oro','4 semanas seguidas cumpliendo',s=>s.bestWeek>=4,'l'],['gorila','Gorila','Cumplir 4 semanas',s=>s.weeksMet>=4,'l'],['popular','Popular','50 reacciones en tus fotos',s=>s.rxIn>=50,'l'],['corona','Corona','Ganar la foto de la semana',s=>s.wins>=1,'l'],['prime','Prime','Una semana perfecta: 7 de 7',s=>s.perfect,'l'],['diamante','Diamante','50 días entrenados',s=>s.days>=50,'l'],['leyenda','Leyenda','100 días entrenados',s=>s.days>=100,'l'],
+['gym','Gimnasio','10 entrenos de gimnasio',SPORT('Gimnasio','Fuerza','Crossfit','Funcional'),'d'],['run','Running','10 salidas a correr',SPORT('Running'),'d'],['bici','Ciclismo','10 salidas en bici',SPORT('Ciclismo'),'d'],['nado','Natación','10 entrenos de natación',SPORT('Natación'),'d'],['futbol','Fútbol','10 partidos de fútbol',SPORT('Fútbol'),'d'],['rugby','Rugby','10 entrenos de rugby',SPORT('Rugby'),'d'],['raqueta','Pádel y tenis','10 partidos de pádel o tenis',SPORT('Pádel','Tenis'),'d'],['boxeo','Boxeo','10 entrenos de boxeo',SPORT('Boxeo'),'d'],['yoga','Yoga y movilidad','10 sesiones de yoga o movilidad',SPORT('Yoga','Movilidad','Pilates'),'d']];
 const frameOf=id=>{const f=members[id]&&members[id].frame;return f&&FRAMES.some(x=>x[0]===f)?' fr-'+f:''};
 const av=(id,name)=>{const p=safeUrl(members[id]&&members[id].photo);return p?'<span class="av'+frameOf(id)+'"><img alt="" src="'+esc(p)+'"></span>':'<span class="av'+frameOf(id)+'" style="background:'+hue(id)+'">'+esc((name||'?').trim().charAt(0).toUpperCase()||'?')+'</span>'};
 
@@ -625,7 +627,7 @@ function stats(id){
   const mon=key(monday(today));let minWeek=0,minAll=0,km=0,kmWeek=0;const types={};
   list.forEach(c=>{const mn=Math.max(0,Math.min(600,+c.min||0));minAll+=mn;if(key(monday(parse(c.date)))===mon)minWeek+=mn;(c.acts&&c.acts.length?c.acts.map(a=>clean(a.type)):[clean(c.type)]).forEach(t=>{if(t)types[t]=(types[t]||0)+1});const k=Math.max(0,Math.min(500,+c.km||0));km+=k;if(key(monday(parse(c.date)))===mon)kmWeek+=k});
   const together=every.filter(c=>c.withMe||(c.with&&c.with.length)).length;
-  return {together,g,day,week,now,bestDay,bestWeek,days:S.size,S,byDay,met,wk,minWeek,minAll,meals,extras,km:Math.round(km*10)/10,kmWeek:Math.round(kmWeek*10)/10,types,perfect:Object.values(wk).some(n=>n>=7),name:String(m.name||'Sin nombre').slice(0,24)};
+  return {together,g,day,week,now,bestDay,bestWeek,days:S.size,S,byDay,met,wk,minWeek,minAll,meals,extras,km:Math.round(km*10)/10,kmWeek:Math.round(kmWeek*10)/10,types,perfect:Object.values(wk).some(n=>n>=7),weeksMet:Object.values(wk).filter(n=>n>=g).length,name:String(m.name||'Sin nombre').slice(0,24)};
 }
 
 const BADGES=[
